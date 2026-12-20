@@ -10,13 +10,21 @@
         href="https://fonts.googleapis.com/css2?family=Boba+Mono:wght@400;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400&display=swap"
         rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
+
+    <!-- Google Analytics 4 — replace G-XXXXXXXXXX with your Measurement ID -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-XXXXXXXXXX');
+    </script>
 </head>
 
 <body>
     <!-- Floating section legend -->
     <nav id="section-legend" aria-label="Page sections">
         <span class="legend-item active" data-section="hero">Home</span>
-        <span class="legend-item" data-section="topology">Topology</span>
         <span class="legend-item" data-section="philosophy">Philosophy</span>
         <span class="legend-item" data-section="collaboration">Collaborate</span>
     </nav>
@@ -35,42 +43,7 @@
                 <h1 class="contrast-text">Max McKone</h1>
                 <p class="contrast-text">software engineer, consultant, mentor<br>lets navigate the tech world together.
                 </p>
-                <a href="mailto:max.mckone@googlemail.com" class="hero-email contrast-text">max.mckone@googlemail.com</a>
-            </div>
-        </div>
-    </section>
-
-    <div class="pixelary-footer">
-        <p>&copy; maxmckone.com</p>
-    </div>
-
-    <section id="topology">
-        <video autoplay muted loop playsinline class="section-video" poster="images/topology_placeholder.png">
-            <source src="images/topology_loop.mov" type="video/quicktime">
-        </video>
-        <div class="section-frost"></div>
-        <img src="images/corner_deco.png" class="corner-deco corner-tl" alt="">
-        <img src="images/corner_deco.png" class="corner-deco corner-tr" alt="">
-        <img src="images/corner_deco.png" class="corner-deco corner-bm" alt="">
-        <div class="container section-inner">
-            <h2>Topology: The Navigation</h2>
-            <p>I teach anyone interested in navigating the ever-changing landscape of technology.</p>
-            <p>Explore the vast terrain of technology with guided paths through:</p>
-            <div class="mountain-path">
-                <div class="path-step" style="--step: 1;">
-                    <div class="topic-marker">Computer Science Basics</div>
-                </div>
-                <div class="path-step" style="--step: 2;">
-                    <div class="topic-marker">Programming Fundamentals</div>
-                </div>
-                <div class="path-ellipsis">&middot;&middot;&middot;</div>
-
-                <div class="path-step" style="--step: 3;">
-                    <div class="topic-marker">Cloud Systems</div>
-                </div>
-                <div class="path-step" style="--step: 4;">
-                    <div class="topic-marker">Cutting-Edge AI Tools</div>
-                </div>
+                <a href="mailto:max.mckone@googlemail.com" class="hero-email contrast-text" id="heroEmailLink" onclick="handleContactClick(event, 'hero_email')">max.mckone@googlemail.com</a>
             </div>
         </div>
     </section>
@@ -117,7 +90,7 @@
                 <p>From app development to cyber security measures.</p>
 
                 <a href="mailto:max.mckone@gmail.com?subject=Tech Topology 1-on-1 Booking"
-                    class="button button-primary">Reach Out</a>
+                    class="button button-primary" id="reachOutBtn" onclick="handleContactClick(event, 'reach_out_button')">Reach Out</a>
 
                 <div class="drop-zone" id="dropZone" tabindex="0">
                     <p id="dropText">Your project here:</p>
@@ -283,6 +256,643 @@
             window.addEventListener('scroll', updateLegend, { passive: true });
             updateLegend();
         })();
+    </script>
+
+    <!-- ── Contact confirmation modal ─────────────────────────── -->
+    <div id="contactModal" role="status" aria-live="polite" hidden>
+        <div id="contactModalInner">
+            <span class="contact-modal-dot"></span>
+            <span class="contact-modal-label">Message incoming &mdash; I'll be in touch</span>
+        </div>
+        <div class="contact-modal-bar"><div class="contact-modal-progress" id="contactModalProgress"></div></div>
+    </div>
+
+    <script>
+        // ── Contact click handler: fires GA4 event + shows confirmation modal ──
+        function handleContactClick(event, source) {
+            // 1. Fire GA4 conversion event
+            if (typeof gtag !== 'undefined') {
+                gtag('event', 'contact_click', {
+                    event_category: 'engagement',
+                    event_label: source,
+                    // Unique virtual page path GA4 can treat as a conversion goal
+                    page_location: window.location.origin + '/contact-intent'
+                });
+            }
+
+            // 2. Show the modal (mailto still fires normally via href)
+            showContactModal();
+        }
+
+        function showContactModal() {
+            const modal = document.getElementById('contactModal');
+            const progress = document.getElementById('contactModalProgress');
+
+            modal.hidden = false;
+            modal.classList.remove('contact-modal-out');
+            modal.classList.add('contact-modal-in');
+
+            // Reset & animate the progress bar over 3.5 s
+            progress.style.transition = 'none';
+            progress.style.width = '0%';
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    progress.style.transition = 'width 3.5s linear';
+                    progress.style.width = '100%';
+                });
+            });
+
+            // Auto-dismiss after 3.8 s
+            clearTimeout(window._contactModalTimer);
+            window._contactModalTimer = setTimeout(() => {
+                modal.classList.remove('contact-modal-in');
+                modal.classList.add('contact-modal-out');
+                setTimeout(() => { modal.hidden = true; }, 500);
+            }, 3800);
+        }
+
+        // Allow clicking the modal to dismiss early
+        document.getElementById('contactModal').addEventListener('click', () => {
+            clearTimeout(window._contactModalTimer);
+            const modal = document.getElementById('contactModal');
+            modal.classList.remove('contact-modal-in');
+            modal.classList.add('contact-modal-out');
+            setTimeout(() => { modal.hidden = true; }, 500);
+        });
+    </script>
+
+    <!-- ── GSAP & ScrollTrigger animations ───────────────────── -->
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+    <script>
+        gsap.registerPlugin(ScrollTrigger);
+
+        // ── Single Page-Wide GSAP Cursor: Rest -> Encrypt -> Highlight -> Restore ──
+        (function () {
+            const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*_+-=<>?/';
+            const randChar = () => chars[Math.floor(Math.random() * chars.length)];
+
+            // One shared cursor element for the entire page, plus resting blinking cursors for all section headers
+            const sharedCursor = document.createElement('span');
+            sharedCursor.className = 'gsap-cursor';
+            sharedCursor.setAttribute('aria-hidden', 'true');
+
+            const headerIdleCursors = new Map();
+
+            function placeIdleCursor(ctrl) {
+                if (!ctrl || !ctrl.idleCursor) return;
+                if (!focusedController && activeController !== ctrl && !ctrl.el.contains(sharedCursor)) {
+                    ctrl.el.appendChild(ctrl.idleCursor);
+                }
+            }
+
+            function removeIdleCursor(ctrl) {
+                if (ctrl && ctrl.idleCursor && ctrl.idleCursor.parentNode) {
+                    ctrl.idleCursor.remove();
+                }
+            }
+
+            const scrambleTargets = Array.from(document.querySelectorAll(
+                '#section-legend .legend-item, section h1, section h2, section p, section a.hero-email, #dropHint'
+            ));
+
+            const controllers = [];
+            let activeTl = null;
+            let activeController = null;
+            let hoveredController = null;
+            let focusedController = null;
+            let heroTitleCtrl = null;
+            let nextLoopCall = null;
+            let queueIndex = 0;
+            let justEncryptedSelection = false;
+
+            function createController(el) {
+                const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+                const rawNodes = [];
+                let node;
+                while ((node = walker.nextNode())) {
+                    if (node.nodeValue.trim().length > 0) {
+                        rawNodes.push(node);
+                    }
+                }
+                if (!rawNodes.length) return null;
+
+                const segments = rawNodes.map((textNode) => {
+                    const original = textNode.nodeValue;
+                    const holder = document.createElement('span');
+                    const beforeSpan = document.createElement('span');
+                    const highlightSpan = document.createElement('span');
+                    highlightSpan.className = 'gsap-highlight';
+                    const afterSpan = document.createElement('span');
+                    const ghostSpan = document.createElement('span');
+                    ghostSpan.className = 'gsap-ghost';
+
+                    holder.appendChild(beforeSpan);
+                    holder.appendChild(highlightSpan);
+                    holder.appendChild(afterSpan);
+                    holder.appendChild(ghostSpan);
+                    textNode.parentNode.replaceChild(holder, textNode);
+
+                    return { original, holder, beforeSpan, highlightSpan, afterSpan, ghostSpan };
+                });
+
+                const originalFull = segments.map((s) => s.original).join('');
+                const totalLen = originalFull.length;
+
+                const upperChars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+                const lowerChars = 'abcdefghijkmnpqrstuvwxyz0123456789';
+                const punctChars = '!#$&*+-=?/';
+
+                function makeScrambled(source = originalFull) {
+                    return source
+                        .split('')
+                        .map((ch) => {
+                            if (/\s/.test(ch)) return ch;
+                            if (/[A-Z]/.test(ch)) return upperChars[Math.floor(Math.random() * upperChars.length)];
+                            if (/[a-z0-9]/.test(ch)) return lowerChars[Math.floor(Math.random() * lowerChars.length)];
+                            return punctChars[Math.floor(Math.random() * punctChars.length)];
+                        })
+                        .join('');
+                }
+
+                function lockSize() {
+                    const rect = el.getBoundingClientRect();
+                    if (rect.height > 0) el.style.minHeight = `${rect.height}px`;
+                    if (getComputedStyle(el).display !== 'block' && rect.width > 0) {
+                        el.style.minWidth = `${rect.width}px`;
+                    }
+                }
+
+                function unlockSize() {
+                    el.style.minHeight = '';
+                    el.style.minWidth = '';
+                }
+
+                function renderState(typedText, hlStart, hlEnd, showCursor, cursorPos) {
+                    let offset = 0;
+                    let cursorPlaced = false;
+                    const hasHighlight = hlEnd > hlStart;
+
+                    segments.forEach((seg, segIdx) => {
+                        const isLast = segIdx === segments.length - 1;
+                        const len = seg.original.length;
+                        const segText = isLast ? typedText.slice(offset) : typedText.slice(offset, offset + len);
+                        const localCursor = Math.max(0, Math.min(segText.length, cursorPos - offset));
+
+                        if (hasHighlight) {
+                            const localHlStart = Math.max(0, Math.min(segText.length, hlStart - offset));
+                            const localHlEnd = Math.max(localHlStart, Math.min(segText.length, hlEnd - offset));
+                            seg.beforeSpan.textContent = segText.slice(0, localHlStart);
+                            seg.highlightSpan.textContent = segText.slice(localHlStart, localHlEnd);
+                            seg.afterSpan.textContent = segText.slice(localHlEnd);
+                        } else if (showCursor && !cursorPlaced && (cursorPos - offset <= segText.length || isLast)) {
+                            seg.beforeSpan.textContent = segText.slice(0, localCursor);
+                            seg.highlightSpan.textContent = '';
+                            seg.afterSpan.textContent = segText.slice(localCursor);
+                        } else {
+                            seg.beforeSpan.textContent = segText;
+                            seg.highlightSpan.textContent = '';
+                            seg.afterSpan.textContent = '';
+                        }
+                        seg.ghostSpan.textContent = seg.original.slice(segText.length);
+
+                        if (showCursor && !cursorPlaced) {
+                            if (cursorPos - offset <= segText.length || isLast) {
+                                if (hasHighlight) {
+                                    const localHlStart = Math.max(0, Math.min(segText.length, hlStart - offset));
+                                    const localHlEnd = Math.max(localHlStart, Math.min(segText.length, hlEnd - offset));
+                                    if (localHlEnd > localHlStart && localCursor >= localHlEnd) {
+                                        seg.highlightSpan.after(sharedCursor);
+                                    } else if (localCursor <= localHlStart) {
+                                        seg.beforeSpan.after(sharedCursor);
+                                    } else {
+                                        seg.afterSpan.after(sharedCursor);
+                                    }
+                                } else {
+                                    seg.beforeSpan.after(sharedCursor);
+                                }
+                                cursorPlaced = true;
+                            }
+                        }
+                        offset += len;
+                    });
+
+                    if (!showCursor && sharedCursor.parentNode) {
+                        sharedCursor.remove();
+                    }
+                }
+
+                function getOffsetFromPoint(clientX, clientY) {
+                    let targetNode = null;
+                    let targetOffset = 0;
+
+                    if (document.caretPositionFromPoint) {
+                        const pos = document.caretPositionFromPoint(clientX, clientY);
+                        if (pos) {
+                            targetNode = pos.offsetNode;
+                            targetOffset = pos.offset;
+                        }
+                    } else if (document.caretRangeFromPoint) {
+                        const range = document.caretRangeFromPoint(clientX, clientY);
+                        if (range) {
+                            targetNode = range.startContainer;
+                            targetOffset = range.startOffset;
+                        }
+                    }
+
+                    if (!targetNode || !el.contains(targetNode)) {
+                        return ctrlState.currentText.length;
+                    }
+
+                    let running = 0;
+                    for (const seg of segments) {
+                        const spans = [seg.beforeSpan, seg.highlightSpan, seg.afterSpan];
+                        for (const sp of spans) {
+                            if (sp === targetNode || sp.contains(targetNode)) {
+                                return running + Math.min(sp.textContent.length, targetOffset);
+                            }
+                            running += sp.textContent.length;
+                        }
+                    }
+                    return ctrlState.currentText.length;
+                }
+
+                function restoreOriginal() {
+                    ctrlState.currentText = originalFull;
+                    ctrlState.cursorPos = originalFull.length;
+                    ctrlState.isEncryptedBySelection = false;
+                    renderState(originalFull, 0, 0, false, 0);
+                    unlockSize();
+                }
+
+                function isInViewport() {
+                    const rect = el.getBoundingClientRect();
+                    return rect.bottom > 0 && rect.top < window.innerHeight;
+                }
+
+                const isHeader = el.tagName === 'H1' || el.tagName === 'H2';
+                let idleCursor = null;
+                if (isHeader) {
+                    idleCursor = document.createElement('span');
+                    idleCursor.className = 'gsap-cursor';
+                    idleCursor.setAttribute('aria-hidden', 'true');
+                    headerIdleCursors.set(el, idleCursor);
+                }
+
+                const ctrlState = {
+                    el,
+                    originalFull,
+                    totalLen,
+                    currentText: originalFull,
+                    cursorPos: originalFull.length,
+                    isEncryptedBySelection: false,
+                    idleCursor,
+                    makeScrambled,
+                    lockSize,
+                    unlockSize,
+                    getOffsetFromPoint,
+                    renderState,
+                    restoreOriginal,
+                    isInViewport
+                };
+
+                return ctrlState;
+            }
+
+            scrambleTargets.forEach((el) => {
+                const ctrl = createController(el);
+                if (!ctrl) return;
+                ctrl.restoreOriginal();
+                placeIdleCursor(ctrl);
+                controllers.push(ctrl);
+                if (el.matches('#hero .hero-overlay h1')) {
+                    heroTitleCtrl = ctrl;
+                }
+
+                el.addEventListener('mouseenter', () => {
+                    hoveredController = ctrl;
+                });
+                el.addEventListener('mouseleave', () => {
+                    if (hoveredController === ctrl) hoveredController = null;
+                });
+
+                const isMainParagraph = el.tagName === 'P' && ctrl.totalLen > 40;
+                if (!isMainParagraph) {
+                    el.addEventListener('mouseenter', () => runCursorOn(ctrl, true));
+                }
+                el.addEventListener('click', (e) => {
+                    if (justEncryptedSelection) {
+                        justEncryptedSelection = false;
+                        return;
+                    }
+                    const sel = window.getSelection();
+                    if (sel && !sel.isCollapsed && el.contains(sel.anchorNode)) return;
+
+                    focusedController = ctrl;
+                    ctrl.cursorPos = ctrl.getOffsetFromPoint(e.clientX, e.clientY);
+
+                    stopCurrent();
+                    controllers.forEach((c) => removeIdleCursor(c));
+                    ctrl.renderState(ctrl.currentText, 0, 0, true, ctrl.cursorPos);
+
+                    if (!activeTl && !hasPendingSelectionEncryption()) {
+                        scheduleNext(getRestDelay(ctrl, true));
+                    }
+                });
+            });
+
+            // Allow typing into any text target at the cursor position and deleting words with Backspace/Delete
+            document.addEventListener('keydown', (e) => {
+                const tag = document.activeElement && document.activeElement.tagName;
+                if (tag === 'INPUT' || tag === 'TEXTAREA' || (document.activeElement && document.activeElement.isContentEditable)) {
+                    return;
+                }
+                if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+                const isDelete = e.key === 'Backspace' || e.key === 'Delete';
+                const isPrintable = e.key.length === 1;
+                if (!isDelete && !isPrintable) return;
+
+                const visibleHeader = controllers.find((c) => (c.el.tagName === 'H1' || c.el.tagName === 'H2') && c.isInViewport());
+                const targetCtrl = (focusedController && focusedController.isInViewport() ? focusedController : null)
+                    || hoveredController
+                    || activeController
+                    || visibleHeader
+                    || heroTitleCtrl
+                    || controllers.find((c) => c.isInViewport());
+                if (!targetCtrl) return;
+
+                e.preventDefault();
+                if (activeController === targetCtrl) {
+                    stopCurrent();
+                }
+
+                focusedController = targetCtrl;
+                const pos = Math.max(0, Math.min(targetCtrl.currentText.length, targetCtrl.cursorPos));
+
+                if (isDelete) {
+                    if (e.key === 'Backspace') {
+                        if (pos === 0) return;
+                        targetCtrl.currentText = targetCtrl.currentText.slice(0, pos - 1) + targetCtrl.currentText.slice(pos);
+                        targetCtrl.cursorPos = pos - 1;
+                    } else {
+                        if (pos >= targetCtrl.currentText.length) return;
+                        targetCtrl.currentText = targetCtrl.currentText.slice(0, pos) + targetCtrl.currentText.slice(pos + 1);
+                    }
+                } else {
+                    targetCtrl.currentText = targetCtrl.currentText.slice(0, pos) + e.key + targetCtrl.currentText.slice(pos);
+                    targetCtrl.cursorPos = pos + 1;
+                }
+
+                targetCtrl.lockSize();
+                targetCtrl.isEncryptedBySelection = true;
+                controllers.forEach((c) => removeIdleCursor(c));
+                targetCtrl.renderState(targetCtrl.currentText, 0, 0, true, targetCtrl.cursorPos);
+
+                scheduleNext(2.0);
+            });
+
+            // Encrypt user-highlighted text; only reversed when the animation executes
+            document.addEventListener('mouseup', () => {
+                const sel = window.getSelection();
+                if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+                const range = sel.getRangeAt(0);
+                let anyEncrypted = false;
+
+                controllers.forEach((ctrl) => {
+                    if (!ctrl.el.contains(range.startContainer) && !ctrl.el.contains(range.endContainer)) {
+                        return;
+                    }
+                    if (activeController === ctrl) {
+                        stopCurrent();
+                    }
+
+                    const preRange = range.cloneRange();
+                    preRange.selectNodeContents(ctrl.el);
+                    try {
+                        preRange.setEnd(range.startContainer, range.startOffset);
+                    } catch {
+                        return;
+                    }
+                    const start = Math.max(0, Math.min(ctrl.totalLen, preRange.toString().length));
+                    const selLen = range.toString().length;
+                    const end = Math.max(start, Math.min(ctrl.totalLen, start + selLen));
+                    if (end <= start) return;
+
+                    ctrl.lockSize();
+                    const base = ctrl.currentText;
+                    const encryptedSlice = ctrl.makeScrambled(base.slice(start, end));
+                    ctrl.currentText = base.slice(0, start) + encryptedSlice + base.slice(end);
+                    ctrl.isEncryptedBySelection = true;
+                    ctrl.renderState(ctrl.currentText, 0, 0, false, 0);
+                    anyEncrypted = true;
+                });
+
+                sel.removeAllRanges();
+
+                if (anyEncrypted) {
+                    justEncryptedSelection = true;
+                    setTimeout(() => { justEncryptedSelection = false; }, 50);
+                }
+
+                // If user highlighted and changed text, run the restoration loop much more quickly until changed back
+                if (anyEncrypted && !activeTl) {
+                    scheduleNext(1.2);
+                }
+            });
+
+            function stopCurrent() {
+                if (nextLoopCall) {
+                    nextLoopCall.kill();
+                    nextLoopCall = null;
+                }
+                if (activeTl) {
+                    activeTl.kill();
+                    activeTl = null;
+                }
+                if (activeController) {
+                    const prev = activeController;
+                    activeController = null;
+                    if (prev.isEncryptedBySelection) {
+                        prev.renderState(prev.currentText, 0, 0, false, 0);
+                    } else {
+                        prev.restoreOriginal();
+                    }
+                    placeIdleCursor(prev);
+                }
+                if (sharedCursor.parentNode) {
+                    sharedCursor.remove();
+                }
+            }
+
+            function hasPendingSelectionEncryption() {
+                return controllers.some((c) => c.isEncryptedBySelection);
+            }
+
+            function getRestDelay(ctrl, isUserTriggered) {
+                if (hasPendingSelectionEncryption()) {
+                    return 0.6;
+                }
+                const isMainParagraph = ctrl && ctrl.el.tagName === 'P' && ctrl.totalLen > 40;
+                if (isMainParagraph) {
+                    return isUserTriggered ? 18 : 20 + Math.random() * 6;
+                }
+                return isUserTriggered ? 6.5 : 8 + Math.random() * 3;
+            }
+
+            function scheduleNext(delaySeconds) {
+                if (nextLoopCall) nextLoopCall.kill();
+                nextLoopCall = gsap.delayedCall(delaySeconds, () => {
+                    if (!controllers.length) return;
+                    const encryptedQueue = controllers.filter((c) => c.isEncryptedBySelection);
+                    if (encryptedQueue.length) {
+                        runCursorOn(encryptedQueue[0], false);
+                        return;
+                    }
+                    const visible = controllers.filter((c) => c.isInViewport());
+                    const pool = visible.length ? visible : controllers;
+                    const ctrl = pool[queueIndex % pool.length];
+                    queueIndex = (queueIndex + 1) % pool.length;
+                    runCursorOn(ctrl, false);
+                });
+            }
+
+            function runCursorOn(ctrl, isUserTriggered) {
+                stopCurrent();
+                activeController = ctrl;
+                removeIdleCursor(ctrl);
+                ctrl.lockSize();
+
+                const wasSelectionEncrypted = ctrl.isEncryptedBySelection;
+                const startText = wasSelectionEncrypted ? ctrl.currentText : ctrl.originalFull;
+                const animLen = Math.max(ctrl.totalLen, startText.length);
+                const scrambled = ctrl.makeScrambled(startText);
+                const sHl = { p: 0 };
+                const sType = { p: 0 };
+                const isTitle = ctrl.el.tagName === 'H1' || ctrl.el.tagName === 'H2';
+                const speedFactor = (wasSelectionEncrypted ? 0.55 : 1) * (isTitle ? 0.55 : 1);
+
+                const tl = gsap.timeline({
+                    onComplete: () => {
+                        ctrl.restoreOriginal();
+                        activeController = null;
+                        activeTl = null;
+                        if (focusedController === ctrl) {
+                            focusedController = null;
+                        }
+                        controllers.forEach(placeIdleCursor);
+                        // Rest longer on main paragraphs unless highlighted text still needs to be restored
+                        scheduleNext(getRestDelay(ctrl, isUserTriggered));
+                    }
+                });
+                activeTl = tl;
+
+                // 1. Hide cursor at the start; highlight sweeps across and encrypts text
+                tl.to(sHl, {
+                    p: 1,
+                    duration: Math.min(0.45, 0.18 + animLen * 0.004) * speedFactor,
+                    ease: 'power1.inOut',
+                    onUpdate: () => {
+                        const hlEnd = Math.floor(sHl.p * animLen);
+                        const mixed = scrambled.slice(0, hlEnd) + startText.slice(hlEnd);
+                        ctrl.renderState(mixed, 0, hlEnd, false, 0);
+                    }
+                })
+                // 2. Delete highlighted encrypted text and reveal cursor
+                .call(() => ctrl.renderState('', 0, 0, true, 0))
+                .to({}, { duration: 0.06 * speedFactor })
+                // 3. Rapidly reverse encryption back to the original text
+                .to(sType, {
+                    p: 1,
+                    duration: Math.min(0.55, 0.2 + ctrl.totalLen * 0.005) * speedFactor,
+                    ease: 'none',
+                    onUpdate: () => {
+                        const count = Math.floor(sType.p * ctrl.totalLen);
+                        ctrl.renderState(ctrl.originalFull.slice(0, count), 0, 0, true, count);
+                    }
+                });
+            }
+
+            // Let original text rest cleanly on load, then start the single-cursor loop
+            scheduleNext(8);
+        })();
+
+        // Hero entrance timeline
+        const heroTl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+        heroTl
+            .from('#hero .hero-overlay h1', {
+                y: 40,
+                opacity: 0,
+                letterSpacing: '12px',
+                duration: 0.55
+            })
+            .from('#hero .hero-overlay p, #heroEmailLink', {
+                y: 24,
+                opacity: 0,
+                stagger: 0.1,
+                duration: 0.5
+            }, '-=0.35')
+            .from('#hero .corner-deco', {
+                scale: 0.6,
+                opacity: 0,
+                stagger: 0.08,
+                duration: 0.45,
+                ease: 'back.out(1.7)'
+            }, '-=0.3');
+
+        // Floating legend entrance
+        gsap.from('#section-legend .legend-item', {
+            x: 20,
+            opacity: 0,
+            stagger: 0.08,
+            duration: 0.5,
+            delay: 0.6,
+            ease: 'power2.out'
+        });
+
+        // Scrubbed video parallax & filter shift per section
+        gsap.utils.toArray('section .section-video').forEach((video) => {
+            gsap.fromTo(
+                video,
+                { scale: 1.12, filter: 'blur(10px) saturate(0.5)' },
+                {
+                    scale: 1.02,
+                    filter: 'blur(4px) saturate(0.9)',
+                    ease: 'none',
+                    scrollTrigger: {
+                        trigger: video.closest('section'),
+                        start: 'top bottom',
+                        end: 'bottom top',
+                        scrub: true
+                    }
+                }
+            );
+        });
+
+        // Philosophy & Collaboration scroll reveals
+        gsap.from('#philosophy h2, #philosophy p', {
+            scrollTrigger: {
+                trigger: '#philosophy',
+                start: 'top 75%'
+            },
+            y: 30,
+            opacity: 0,
+            stagger: 0.18,
+            duration: 0.75,
+            ease: 'power2.out'
+        });
+
+        gsap.from('#collaboration .collaboration-single > *', {
+            scrollTrigger: {
+                trigger: '#collaboration',
+                start: 'top 75%'
+            },
+            y: 25,
+            opacity: 0,
+            stagger: 0.1,
+            duration: 0.6,
+            ease: 'power2.out'
+        });
     </script>
 
 </body>
